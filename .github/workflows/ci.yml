@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop, "feature/**" ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build notify-service
+        run: docker build -t shoerepair-notify:ci ./notify-service
+
+      - name: Build clients-service
+        run: docker build -t shoerepair-clients:ci ./clients-service
+
+      - name: Build shoe-repairs-service
+        run: docker build -t shoerepair-shoe-repairs:ci ./shoe-repairs-service
+
+      - name: Build gateway
+        run: docker build -t shoerepair-gateway:ci ./gateway
