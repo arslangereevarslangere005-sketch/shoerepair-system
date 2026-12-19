@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shoerepair
+      POSTGRES_USER: shoe
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - shoe-net
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - shoe-net
+
+  notify-service:
+    build: ./notify-service
+    image: ${DOCKERHUB_USER}/shoerepair-notify:1.0
+    networks:
+      - shoe-net
+
+  clients-service:
+    build: ./clients-service
+    image: ${DOCKERHUB_USER}/shoerepair-clients:1.0
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - shoe-net
+
+  shoe-repairs-service:
+    build: ./shoe-repairs-service
+    image: ${DOCKERHUB_USER}/shoerepair-shoe-repairs:1.0
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+      - redis
+      - clients-service
+      - notify-service
+    networks:
+      - shoe-net
+
+  gateway:
+    build: ./gateway
+    image: ${DOCKERHUB_USER}/shoerepair-gateway:1.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      - clients-service
+      - shoe-repairs-service
+      - notify-service
+    networks:
+      - shoe-net
+
+volumes:
+  pgdata:
+
+networks:
+  shoe-net:
